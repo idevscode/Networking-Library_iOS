@@ -19,6 +19,16 @@ public protocol MainRepository {
     
     func addGuardian(fullName: String, email: String, phone: String?, relationship: String?) async throws -> GuardianEntity
     
+    func updateGuardian(
+        guardianId: String,
+        fullName: String,
+        phone: String,
+        relationship: String,
+        accessLevel: String
+    ) async throws -> GuardianEntity
+
+    func deleteGuardian(guardianId: String) async throws -> DefaultEntity
+
     func pendingGuardianList() async throws -> [GuardianRequesterEntity]
     
     func guardianWatchingPerson() async throws -> [WatchingPersonEntity]

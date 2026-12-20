@@ -17,9 +17,7 @@ struct GuardianListResponseDTO: Decodable, Sendable {
     let meta, errors: Errors
     
     func guardianListEntity() -> [GuardianEntity] {
-        return data.map { value in
-            GuardianEntity(id: value.id, fullName: value.fullName, email: value.email, phone: value.phone, relationship: value.relationshipLabel, status: value.status)
-        }
+        data.map { $0.toEntity() }
     }
 }
 
@@ -28,14 +26,24 @@ struct Guardian: Decodable, Sendable {
     let id, fullName, email, phone: String
     let relationshipLabel, status, invitedAt, createdAt: String
     let updatedAt: String
+    let accessLevel: String?
+    let hasAccount: Bool?
+    let linkedAt: String?
+    let sosReady: Bool?
+    let sosBlockers: [String]?
 
     enum CodingKeys: String, CodingKey {
         case id
         case fullName = "full_name"
         case email, phone
         case relationshipLabel = "relationship_label"
+        case accessLevel = "access_level"
         case status
         case invitedAt = "invited_at"
+        case hasAccount = "has_account"
+        case linkedAt = "linked_at"
+        case sosReady = "sos_ready"
+        case sosBlockers = "sos_blockers"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
@@ -47,7 +55,13 @@ struct Guardian: Decodable, Sendable {
             email: email,
             phone: phone,
             relationship: relationshipLabel,
-            status: status
+            status: status,
+            accessLevel: accessLevel,
+            invitedAt: invitedAt,
+            hasAccount: hasAccount ?? false,
+            linkedAt: linkedAt,
+            sosReady: sosReady ?? true,
+            sosBlockers: sosBlockers ?? []
         )
     }
     

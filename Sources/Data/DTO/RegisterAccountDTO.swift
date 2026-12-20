@@ -140,7 +140,10 @@ nonisolated struct UserDTO: Decodable, Sendable {
             biometricEnabled: biometricEnabled,
             phoneVerified: phoneVerified,
             createdAt: createdAt,
-            emergencyContacts: emergencyContacts.map { $0.toEntity() }
+            emergencyContacts: emergencyContacts
+                .map { $0.toEntity() }
+                .filter { !$0.phone.isEmpty }
+                .sorted { $0.priority < $1.priority }
         )
     }
 }
@@ -150,6 +153,7 @@ nonisolated struct MetaDTO: Decodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case debugOtp = "debug_otp"
+        case otp
     }
 
     init(debugOtp: String? = nil) {
@@ -158,13 +162,21 @@ nonisolated struct MetaDTO: Decodable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        if let intOtp = try? container.decode(Int.self, forKey: .debugOtp) {
-            self.debugOtp = String(intOtp)
-        } else if let stringOtp = try? container.decode(String.self, forKey: .debugOtp) {
-            self.debugOtp = stringOtp
-        } else {
-            self.debugOtp = nil
+        self.debugOtp = Self.decodeOTP(from: container, forKey: .debugOtp)
+            ?? Self.decodeOTP(from: container, forKey: .otp)
+    }
+
+    static func decodeOTP<K: CodingKey>(
+        from container: KeyedDecodingContainer<K>,
+        forKey key: K
+    ) -> String? {
+        if let intOtp = try? container.decode(Int.self, forKey: key) {
+            return String(intOtp)
         }
+        if let stringOtp = try? container.decode(String.self, forKey: key) {
+            return stringOtp
+        }
+        return nil
     }
 
     func toEntity() -> MetaEntity {
@@ -208,7 +220,25 @@ nonisolated struct EmergencyContactDTO: Decodable, Sendable {
     }
 
     func toEntity() -> EmergencyContactEntity {
-        EmergencyContactEntity()
+        let trimmedPhone = phone?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let trimmedRelationship = relationshipLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedId: String
+        if let id, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            resolvedId = id
+        } else if !trimmedPhone.isEmpty {
+            resolvedId = trimmedPhone
+        } else {
+            resolvedId = UUID().uuidString
+        }
+
+        return EmergencyContactEntity(
+            id: resolvedId,
+            name: trimmedName,
+            phone: trimmedPhone,
+            priority: priority ?? Int.max,
+            relationshipLabel: (trimmedRelationship?.isEmpty == false) ? trimmedRelationship : nil
+        )
     }
 }
 

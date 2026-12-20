@@ -95,6 +95,14 @@ struct GetGuardianRiskEventsRequest: RequestProtocol, Sendable {
     }
 }
 
+// MARK: - GetAllRiskEventsRequest (GET api/v1/risk-events)
+/// Returns all risk events for the authenticated user across all journeys.
+struct GetAllRiskEventsRequest: RequestProtocol, Sendable {
+    var path: String { "api/v1/risk-events" }
+    var methodType: HTTPMethodType { .GET }
+    var parameters: [String: Any]? { nil }
+}
+
 // MARK: - AcknowledgeRiskEventRequest (POST api/v1/guardian/me/risk-events/{event_id}/acknowledge)
 struct AcknowledgeRiskEventRequest: RequestProtocol, Sendable {
     let eventId: String

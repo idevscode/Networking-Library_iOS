@@ -25,7 +25,7 @@ import Domain
 nonisolated struct VerifyOTPResponseDTO: Decodable, Sendable {
     let success: Bool
     let message: String
-    let data: VerifyOTPDataDTO
+    let data: VerifyOTPDataDTO?
     
     enum CodingKeys: String, CodingKey {
         case success
@@ -37,14 +37,14 @@ nonisolated struct VerifyOTPResponseDTO: Decodable, Sendable {
         VerifyOTPResponseEntity(
             success: success,
             message: message,
-            data: data.toEntity()
+            data: data?.toEntity()
         )
     }
 }
 
 nonisolated struct VerifyOTPDataDTO: Decodable, Sendable {
-    let resetToken: String
-    let expiresIn: Int
+    let resetToken: String?
+    let expiresIn: Int?
     
     enum CodingKeys: String, CodingKey {
         case resetToken = "reset_token"
@@ -53,8 +53,8 @@ nonisolated struct VerifyOTPDataDTO: Decodable, Sendable {
     
     func toEntity() -> VerifyOTPDataEntity {
         VerifyOTPDataEntity(
-            resetToken: resetToken,
-            expiresIn: expiresIn
+            resetToken: resetToken ?? "",
+            expiresIn: expiresIn ?? 0
         )
     }
 }

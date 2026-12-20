@@ -31,7 +31,9 @@ struct JourneyWebSocketEnvelopeDTO: Decodable {
             let jsonValue = try JSONValue(from: rawSubDecoder)
             self.rawData = try JSONEncoder().encode(jsonValue)
         } else {
-            self.rawData = nil
+            // Server did not wrap in "data" dictionary; capture entire container as rawData fallback
+            let jsonValue = try? JSONValue(from: decoder)
+            self.rawData = try? JSONEncoder().encode(jsonValue)
         }
     }
 }
@@ -77,6 +79,71 @@ enum JSONValue: Codable {
     }
 }
 
+// MARK: - Active Watcher DTO
+struct JourneyActiveWatcherDTO: Decodable, Sendable {
+    let guardianId: String?
+    let name: String?
+    let role: String?
+
+    enum CodingKeys: String, CodingKey {
+        case guardianId = "guardian_id"
+        case id
+        case name
+        case guardianName = "guardian_name"
+        case fullName = "full_name"
+        case role
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.guardianId = (try? container.decodeIfPresent(String.self, forKey: .guardianId))
+            ?? (try? container.decodeIfPresent(String.self, forKey: .id))
+        self.name = (try? container.decodeIfPresent(String.self, forKey: .name))
+            ?? (try? container.decodeIfPresent(String.self, forKey: .guardianName))
+            ?? (try? container.decodeIfPresent(String.self, forKey: .fullName))
+        self.role = try? container.decodeIfPresent(String.self, forKey: .role)
+    }
+
+    func toEntity() -> JourneyActiveWatcherEntity {
+        JourneyActiveWatcherEntity(
+            guardianId: guardianId ?? UUID().uuidString,
+            name: name ?? "Guardian",
+            role: role
+        )
+    }
+}
+
+// MARK: - Watchers Event DTO (journey.watchers / journey.active_watchers)
+struct JourneyWatchersEventDTO: Decodable, Sendable {
+    let activeWatchers: [JourneyActiveWatcherDTO]
+
+    enum CodingKeys: String, CodingKey {
+        case activeWatchers = "active_watchers"
+        case watchers
+    }
+
+    init(from decoder: Decoder) throws {
+        if let container = try? decoder.container(keyedBy: CodingKeys.self) {
+            if let list = try? container.decodeIfPresent([JourneyActiveWatcherDTO].self, forKey: .activeWatchers) {
+                self.activeWatchers = list
+            } else if let list = try? container.decodeIfPresent([JourneyActiveWatcherDTO].self, forKey: .watchers) {
+                self.activeWatchers = list
+            } else {
+                self.activeWatchers = []
+            }
+        } else if let singleContainer = try? decoder.singleValueContainer(),
+                  let list = try? singleContainer.decode([JourneyActiveWatcherDTO].self) {
+            self.activeWatchers = list
+        } else {
+            self.activeWatchers = []
+        }
+    }
+
+    func toEntities() -> [JourneyActiveWatcherEntity] {
+        activeWatchers.map { $0.toEntity() }
+    }
+}
+
 // MARK: - Snapshot Event DTO
 struct JourneySnapshotEventDTO: Decodable {
     let journeyId: String?
@@ -89,7 +156,9 @@ struct JourneySnapshotEventDTO: Decodable {
     let isDeviated: Bool?
     let deviationCount: Int?
     let pingCount: Int?
+    let batteryLevel: Int?
     let lastLocation: JourneyLastLocationDTO?
+    let activeWatchers: [JourneyActiveWatcherDTO]?
 
     enum CodingKeys: String, CodingKey {
         case journeyId = "journey_id"
@@ -102,7 +171,12 @@ struct JourneySnapshotEventDTO: Decodable {
         case isDeviated = "is_deviated"
         case deviationCount = "deviation_count"
         case pingCount = "ping_count"
+        case batteryLevel = "battery_level"
+        case battery
+        case batteryPercentage = "battery_percentage"
         case lastLocation = "last_location"
+        case activeWatchers = "active_watchers"
+        case watchers
     }
 
     init(from decoder: Decoder) throws {
@@ -138,8 +212,38 @@ struct JourneySnapshotEventDTO: Decodable {
         } else {
             self.pingCount = nil
         }
+
+        if let iBat = try? container.decode(Int.self, forKey: .batteryLevel) {
+            self.batteryLevel = iBat
+        } else if let sBat = try? container.decode(String.self, forKey: .batteryLevel), let i = Int(sBat) {
+            self.batteryLevel = i
+        } else if let dBat = try? container.decode(Double.self, forKey: .batteryLevel) {
+            self.batteryLevel = Int(dBat)
+        } else if let iBat = try? container.decode(Int.self, forKey: .battery) {
+            self.batteryLevel = iBat
+        } else if let sBat = try? container.decode(String.self, forKey: .battery), let i = Int(sBat) {
+            self.batteryLevel = i
+        } else if let dBat = try? container.decode(Double.self, forKey: .battery) {
+            self.batteryLevel = Int(dBat)
+        } else if let iBat = try? container.decode(Int.self, forKey: .batteryPercentage) {
+            self.batteryLevel = iBat
+        } else if let sBat = try? container.decode(String.self, forKey: .batteryPercentage), let i = Int(sBat) {
+            self.batteryLevel = i
+        } else if let dBat = try? container.decode(Double.self, forKey: .batteryPercentage) {
+            self.batteryLevel = Int(dBat)
+        } else {
+            self.batteryLevel = nil
+        }
         
         self.lastLocation = try? container.decodeIfPresent(JourneyLastLocationDTO.self, forKey: .lastLocation)
+        
+        if let watchersList = try? container.decodeIfPresent([JourneyActiveWatcherDTO].self, forKey: .activeWatchers) {
+            self.activeWatchers = watchersList
+        } else if let watchersList = try? container.decodeIfPresent([JourneyActiveWatcherDTO].self, forKey: .watchers) {
+            self.activeWatchers = watchersList
+        } else {
+            self.activeWatchers = nil
+        }
     }
 
     struct JourneyWaypointDTO: Decodable {
@@ -187,12 +291,16 @@ struct JourneySnapshotEventDTO: Decodable {
         let lat: Double?
         let lng: Double?
         let accuracyM: Double?
+        let batteryLevel: Int?
         let recordedAt: String?
 
         enum CodingKeys: String, CodingKey {
             case lat
             case lng
             case accuracyM = "accuracy_m"
+            case batteryLevel = "battery_level"
+            case battery
+            case batteryPercentage = "battery_percentage"
             case recordedAt = "recorded_at"
         }
 
@@ -222,6 +330,28 @@ struct JourneySnapshotEventDTO: Decodable {
                 self.accuracyM = nil
             }
 
+            if let iBat = try? container.decode(Int.self, forKey: .batteryLevel) {
+                self.batteryLevel = iBat
+            } else if let sBat = try? container.decode(String.self, forKey: .batteryLevel), let i = Int(sBat) {
+                self.batteryLevel = i
+            } else if let dBat = try? container.decode(Double.self, forKey: .batteryLevel) {
+                self.batteryLevel = Int(dBat)
+            } else if let iBat = try? container.decode(Int.self, forKey: .battery) {
+                self.batteryLevel = iBat
+            } else if let sBat = try? container.decode(String.self, forKey: .battery), let i = Int(sBat) {
+                self.batteryLevel = i
+            } else if let dBat = try? container.decode(Double.self, forKey: .battery) {
+                self.batteryLevel = Int(dBat)
+            } else if let iBat = try? container.decode(Int.self, forKey: .batteryPercentage) {
+                self.batteryLevel = iBat
+            } else if let sBat = try? container.decode(String.self, forKey: .batteryPercentage), let i = Int(sBat) {
+                self.batteryLevel = i
+            } else if let dBat = try? container.decode(Double.self, forKey: .batteryPercentage) {
+                self.batteryLevel = Int(dBat)
+            } else {
+                self.batteryLevel = nil
+            }
+
             self.recordedAt = try? container.decodeIfPresent(String.self, forKey: .recordedAt)
         }
 
@@ -230,6 +360,7 @@ struct JourneySnapshotEventDTO: Decodable {
                 lat: lat ?? 0.0,
                 lng: lng ?? 0.0,
                 accuracyM: accuracyM,
+                batteryLevel: batteryLevel,
                 recordedAt: recordedAt
             )
         }
@@ -247,7 +378,9 @@ struct JourneySnapshotEventDTO: Decodable {
             isDeviated: isDeviated ?? false,
             deviationCount: deviationCount ?? 0,
             pingCount: pingCount ?? 0,
-            lastLocation: lastLocation?.toEntity()
+            batteryLevel: batteryLevel ?? lastLocation?.batteryLevel,
+            lastLocation: lastLocation?.toEntity(),
+            activeWatchers: activeWatchers?.map { $0.toEntity() } ?? []
         )
     }
 }
@@ -271,6 +404,8 @@ struct JourneyLocationEventDTO: Decodable {
         case speedMps = "speed_mps"
         case heading
         case batteryLevel = "battery_level"
+        case battery
+        case batteryPercentage = "battery_percentage"
         case recordedAt = "recorded_at"
         case isDeviated = "is_deviated"
         case pingCount = "ping_count"
@@ -323,6 +458,18 @@ struct JourneyLocationEventDTO: Decodable {
         } else if let sBat = try? container.decode(String.self, forKey: .batteryLevel), let i = Int(sBat) {
             self.batteryLevel = i
         } else if let dBat = try? container.decode(Double.self, forKey: .batteryLevel) {
+            self.batteryLevel = Int(dBat)
+        } else if let iBat = try? container.decode(Int.self, forKey: .battery) {
+            self.batteryLevel = iBat
+        } else if let sBat = try? container.decode(String.self, forKey: .battery), let i = Int(sBat) {
+            self.batteryLevel = i
+        } else if let dBat = try? container.decode(Double.self, forKey: .battery) {
+            self.batteryLevel = Int(dBat)
+        } else if let iBat = try? container.decode(Int.self, forKey: .batteryPercentage) {
+            self.batteryLevel = iBat
+        } else if let sBat = try? container.decode(String.self, forKey: .batteryPercentage), let i = Int(sBat) {
+            self.batteryLevel = i
+        } else if let dBat = try? container.decode(Double.self, forKey: .batteryPercentage) {
             self.batteryLevel = Int(dBat)
         } else {
             self.batteryLevel = nil

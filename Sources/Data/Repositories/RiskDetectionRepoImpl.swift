@@ -25,6 +25,16 @@ final class RiskDetectionRepoImpl: RiskDetectionRepository {
         }
     }
 
+    func getAllRiskEvents() async throws -> [RiskEventEntity] {
+        let request = GetAllRiskEventsRequest()
+        do {
+            let response: RiskEventListResponseDTO = try await networkClient.execute(request)
+            return response.toEntities()
+        } catch let NetworkError.httpError(statusCode, _) where statusCode == 404 {
+            return []
+        }
+    }
+
     func getJourneyRisks(journeyId: String, status: String?) async throws -> [RiskEventEntity] {
         let request = GetJourneyRisksRequest(journeyId: journeyId, status: status)
         do {
@@ -42,5 +52,15 @@ final class RiskDetectionRepoImpl: RiskDetectionRepository {
             throw NetworkError.decodingFailed
         }
         return entity
+    }
+
+    func getGuardianRiskEvents() async throws -> [RiskEventEntity] {
+        let request = GetGuardianRiskEventsRequest()
+        do {
+            let response: RiskEventListResponseDTO = try await networkClient.execute(request)
+            return response.toEntities()
+        } catch let NetworkError.httpError(statusCode, _) where statusCode == 404 {
+            return []
+        }
     }
 }

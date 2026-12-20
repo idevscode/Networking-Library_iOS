@@ -232,4 +232,125 @@ final class GuardianJourneyDataTests: XCTestCase {
             XCTAssertTrue(error is NetworkError)
         }
     }
+
+    func testSnapshotEventActiveWatchersDecoding() throws {
+        let jsonString = """
+        {
+          "journey_id": "j-123",
+          "status": "in_progress",
+          "active_watchers": [
+            {
+              "guardian_id": "g-101",
+              "name": "Sandeep Kumar",
+              "role": "Father"
+            },
+            {
+              "guardian_id": "g-102",
+              "name": "Pooja Sharma",
+              "role": "Mother"
+            }
+          ]
+        }
+        """
+        let data = jsonString.data(using: .utf8)!
+        let dto = try JSONDecoder().decode(JourneySnapshotEventDTO.self, from: data)
+        let entity = dto.toEntity(fallbackId: "j-123")
+
+        XCTAssertEqual(entity.activeWatchers.count, 2)
+        XCTAssertEqual(entity.activeWatchers[0].guardianId, "g-101")
+        XCTAssertEqual(entity.activeWatchers[0].name, "Sandeep Kumar")
+        XCTAssertEqual(entity.activeWatchers[0].role, "Father")
+        XCTAssertEqual(entity.activeWatchers[1].guardianId, "g-102")
+        XCTAssertEqual(entity.activeWatchers[1].name, "Pooja Sharma")
+    }
+
+    func testWatchersEventDecoding() throws {
+        let jsonString = """
+        {
+          "active_watchers": [
+            {
+              "guardian_id": "g-103",
+              "guardian_name": "Rahul Verma"
+            }
+          ]
+        }
+        """
+        let data = jsonString.data(using: .utf8)!
+        let dto = try JSONDecoder().decode(JourneyWatchersEventDTO.self, from: data)
+        let entities = dto.toEntities()
+
+        XCTAssertEqual(entities.count, 1)
+        XCTAssertEqual(entities[0].guardianId, "g-103")
+        XCTAssertEqual(entities[0].name, "Rahul Verma")
+    }
+
+    func testSnapshotEventDecodingWithBattery() throws {
+        let jsonString = """
+        {
+          "journey_id": "j-bat-1",
+          "status": "in_progress",
+          "battery_level": 88,
+          "last_location": {
+            "lat": 28.5355,
+            "lng": 77.3910,
+            "battery_level": 88,
+            "recorded_at": "2026-10-24T12:00:00Z"
+          }
+        }
+        """
+        let data = jsonString.data(using: .utf8)!
+        let dto = try JSONDecoder().decode(JourneySnapshotEventDTO.self, from: data)
+        let entity = dto.toEntity(fallbackId: "j-bat-1")
+
+        XCTAssertEqual(dto.batteryLevel, 88)
+        XCTAssertEqual(dto.lastLocation?.batteryLevel, 88)
+        XCTAssertEqual(entity.batteryLevel, 88)
+        XCTAssertEqual(entity.lastLocation?.batteryLevel, 88)
+    }
+
+    func testLocationEventDecodingWithFlexibleBatteryKeys() throws {
+        let jsonString1 = """
+        {
+          "lat": 28.5355,
+          "lng": 77.3910,
+          "battery": 74
+        }
+        """
+        let dto1 = try JSONDecoder().decode(JourneyLocationEventDTO.self, from: jsonString1.data(using: .utf8)!)
+        XCTAssertEqual(dto1.batteryLevel, 74)
+
+        let jsonString2 = """
+        {
+          "lat": 28.5355,
+          "lng": 77.3910,
+          "battery_percentage": 52
+        }
+        """
+        let dto2 = try JSONDecoder().decode(JourneyLocationEventDTO.self, from: jsonString2.data(using: .utf8)!)
+        XCTAssertEqual(dto2.batteryLevel, 52)
+    }
+
+    func testEnvelopeWithoutDataFallback() throws {
+        let jsonString = """
+        {
+          "event": "journey.location",
+          "journey_id": "j-123",
+          "lat": 28.5355,
+          "lng": 77.3910,
+          "battery_level": 91
+        }
+        """
+        let data = jsonString.data(using: .utf8)!
+        let envelope = try JSONDecoder().decode(JourneyWebSocketEnvelopeDTO.self, from: data)
+
+        XCTAssertEqual(envelope.event, "journey.location")
+        XCTAssertEqual(envelope.journeyId, "j-123")
+        XCTAssertNotNil(envelope.rawData)
+
+        if let raw = envelope.rawData {
+            let locDTO = try JSONDecoder().decode(JourneyLocationEventDTO.self, from: raw)
+            XCTAssertEqual(locDTO.batteryLevel, 91)
+            XCTAssertEqual(locDTO.lat, 28.5355)
+        }
+    }
 }

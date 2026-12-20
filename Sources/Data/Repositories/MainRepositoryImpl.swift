@@ -58,6 +58,30 @@ final class MainRepositoryImpl: MainRepository {
         let response: AddGuardianResponseDTO = try await networkClient.execute(request)
         return response.toEntity()
     }
+
+    func updateGuardian(
+        guardianId: String,
+        fullName: String,
+        phone: String,
+        relationship: String,
+        accessLevel: String
+    ) async throws -> GuardianEntity {
+        let request = UpdateGuardianRequest(
+            guardianId: guardianId,
+            fullName: fullName,
+            phone: phone,
+            relationshipLabel: relationship,
+            accessLevel: accessLevel
+        )
+        let response: AddGuardianResponseDTO = try await networkClient.execute(request)
+        return response.toEntity()
+    }
+
+    func deleteGuardian(guardianId: String) async throws -> DefaultEntity {
+        let request = DeleteGuardianRequest(guardianId: guardianId)
+        let response: DefaultResponseDTO = try await networkClient.execute(request)
+        return response.toEntity()
+    }
     
     func pendingGuardianList() async throws -> [GuardianRequesterEntity] {
         let request = PendingGuardianRequest()

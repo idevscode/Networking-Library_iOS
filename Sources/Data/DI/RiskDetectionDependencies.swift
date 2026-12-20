@@ -21,11 +21,19 @@ public final class RiskDetectionDependencies {
         return GetActiveRisksUseCase(repository: makeRiskDetectionRepository())
     }
 
+    public static func makeGetAllRiskEventsUseCase() -> GetAllRiskEventsUseCase {
+        return GetAllRiskEventsUseCase(repository: makeRiskDetectionRepository())
+    }
+
     public static func makeGetJourneyRisksUseCase() -> GetJourneyRisksUseCase {
         return GetJourneyRisksUseCase(repository: makeRiskDetectionRepository())
     }
 
     public static func makeResolveRiskUseCase() -> ResolveRiskUseCase {
         return ResolveRiskUseCase(repository: makeRiskDetectionRepository())
+    }
+
+    public static func makeGetGuardianRiskEventsUseCase() -> GetGuardianRiskEventsUseCase {
+        return DefaultGetGuardianRiskEventsUseCase(repository: makeRiskDetectionRepository())
     }
 }

@@ -33,6 +33,14 @@ public final class MainDependencies {
     public static func makeAddGuardianUseCase() -> AddGuardianUseCase {
         return AddGuardianUseCase(repository: makeMainRepository())
     }
+
+    public static func makeUpdateGuardianUseCase() -> UpdateGuardianUseCase {
+        return UpdateGuardianUseCase(repository: makeMainRepository())
+    }
+
+    public static func makeDeleteGuardianUseCase() -> DeleteGuardianUseCase {
+        return DeleteGuardianUseCase(repository: makeMainRepository())
+    }
     
     public static func makeAcceptGuardianInviteUseCase() -> AcceptGuardianInviteUseCase {
         return AcceptGuardianInviteUseCase(repository: makeMainRepository())
