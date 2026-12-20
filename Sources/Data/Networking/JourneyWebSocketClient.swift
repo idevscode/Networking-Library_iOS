@@ -237,7 +237,7 @@ public final class JourneyWebSocketClient: NSObject, JourneyWebSocketClientProto
                 print("JourneyWebSocketClient: Failed to decode journey.snapshot: \(error)")
             }
 
-        case "journey.location":
+        case "journey.location", "journey.ping", "ping", "location", "journey_location", "journey.device_status", "journey.device-status", "device.status":
             do {
                 let dto = try decoder.decode(JourneyLocationEventDTO.self, from: subData)
                 let entity = dto.toEntity()
@@ -272,6 +272,14 @@ public final class JourneyWebSocketClient: NSObject, JourneyWebSocketClientProto
                 disconnect()
             } catch {
                 print("JourneyWebSocketClient: Failed to decode journey.ended: \(error)")
+            }
+
+        case "journey.watchers", "journey.active_watchers", "watchers":
+            do {
+                let dto = try decoder.decode(JourneyWatchersEventDTO.self, from: subData)
+                dispatchLiveEvent(.watchers(dto.toEntities()))
+            } catch {
+                print("JourneyWebSocketClient: Failed to decode journey.watchers: \(error)")
             }
 
         case "pong":

@@ -57,18 +57,34 @@ public struct JourneyLiveLastLocationEntity: Codable, Sendable, Hashable {
     public let lat: Double
     public let lng: Double
     public let accuracyM: Double?
+    public let batteryLevel: Int?
     public let recordedAt: String?
 
     public init(
         lat: Double,
         lng: Double,
         accuracyM: Double? = nil,
+        batteryLevel: Int? = nil,
         recordedAt: String? = nil
     ) {
         self.lat = lat
         self.lng = lng
         self.accuracyM = accuracyM
+        self.batteryLevel = batteryLevel
         self.recordedAt = recordedAt
+    }
+}
+
+public struct JourneyActiveWatcherEntity: Identifiable, Codable, Sendable, Hashable {
+    public var id: String { guardianId }
+    public let guardianId: String
+    public let name: String
+    public let role: String?
+
+    public init(guardianId: String, name: String, role: String? = nil) {
+        self.guardianId = guardianId
+        self.name = name
+        self.role = role
     }
 }
 
@@ -83,7 +99,9 @@ public struct JourneyLiveSnapshotEntity: Codable, Sendable, Hashable {
     public let isDeviated: Bool
     public let deviationCount: Int
     public let pingCount: Int
+    public let batteryLevel: Int?
     public let lastLocation: JourneyLiveLastLocationEntity?
+    public let activeWatchers: [JourneyActiveWatcherEntity]
 
     public init(
         journeyId: String,
@@ -96,7 +114,9 @@ public struct JourneyLiveSnapshotEntity: Codable, Sendable, Hashable {
         isDeviated: Bool = false,
         deviationCount: Int = 0,
         pingCount: Int = 0,
-        lastLocation: JourneyLiveLastLocationEntity? = nil
+        batteryLevel: Int? = nil,
+        lastLocation: JourneyLiveLastLocationEntity? = nil,
+        activeWatchers: [JourneyActiveWatcherEntity] = []
     ) {
         self.journeyId = journeyId
         self.status = status
@@ -108,7 +128,9 @@ public struct JourneyLiveSnapshotEntity: Codable, Sendable, Hashable {
         self.isDeviated = isDeviated
         self.deviationCount = deviationCount
         self.pingCount = pingCount
+        self.batteryLevel = batteryLevel
         self.lastLocation = lastLocation
+        self.activeWatchers = activeWatchers
     }
 }
 
@@ -187,4 +209,5 @@ public enum JourneyLiveEvent: Sendable, Hashable {
     case deviation(JourneyLiveDeviationEntity)
     case risk(JourneyLiveRiskEntity)
     case ended(JourneyLiveEndedEntity)
+    case watchers([JourneyActiveWatcherEntity])
 }

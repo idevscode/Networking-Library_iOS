@@ -14,6 +14,28 @@ struct InvitationResponse: Codable {
     let message: String
     let meta: InvitationMeta?
     let success: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case data
+        case message
+        case meta
+        case success
+    }
+
+    init(data: [Invitation], message: String, meta: InvitationMeta?, success: Bool) {
+        self.data = data
+        self.message = message
+        self.meta = meta
+        self.success = success
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.data = try container.decodeIfPresent([Invitation].self, forKey: .data) ?? []
+        self.message = try container.decode(String.self, forKey: .message)
+        self.meta = try container.decodeIfPresent(InvitationMeta.self, forKey: .meta)
+        self.success = try container.decode(Bool.self, forKey: .success)
+    }
     
     func requesterListEntity() -> [GuardianRequesterEntity] {
         return data.map { model in

@@ -28,6 +28,20 @@ nonisolated struct GetMyProfileDTO: Decodable, Sendable {
         case meta
     }
 
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let successBool = try? container.decode(Bool.self, forKey: .success) {
+            self.success = successBool
+        } else if let successInt = try? container.decode(Int.self, forKey: .success) {
+            self.success = (successInt != 0)
+        } else {
+            self.success = false
+        }
+        self.message = (try? container.decode(String.self, forKey: .message)) ?? ""
+        self.data = try container.decode(UserDTO.self, forKey: .data)
+        self.meta = try? container.decodeIfPresent(MetaDTO.self, forKey: .meta)
+    }
+
     func toEntity() -> UserResponseEntity {
         UserResponseEntity(
             success: success,

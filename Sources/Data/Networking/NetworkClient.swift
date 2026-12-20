@@ -9,6 +9,8 @@ import Domain
 public enum HTTPMethodType: String, Sendable {
     case GET = "GET"
     case POST = "POST"
+    case PATCH = "PATCH"
+    case DELETE = "DELETE"
 }
 
 enum NetworkError: Error, LocalizedError {

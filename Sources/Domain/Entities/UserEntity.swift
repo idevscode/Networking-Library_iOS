@@ -50,6 +50,24 @@ public struct MetaEntity: Sendable {
     }
 }
 
-public struct EmergencyContactEntity: Sendable {
-    public init() {}
+public struct EmergencyContactEntity: Sendable, Identifiable, Hashable {
+    public let id: String
+    public let name: String
+    public let phone: String
+    public let priority: Int
+    public let relationshipLabel: String?
+
+    public init(
+        id: String = "",
+        name: String = "",
+        phone: String = "",
+        priority: Int = 0,
+        relationshipLabel: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.phone = phone
+        self.priority = priority
+        self.relationshipLabel = relationshipLabel
+    }
 }

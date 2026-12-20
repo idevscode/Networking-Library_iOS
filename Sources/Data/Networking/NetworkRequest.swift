@@ -39,7 +39,7 @@ extension NetworkExecutor1 {
             }
         }
 
-        if request.methodType == .POST, let parameters = request.parameters {
+        if (request.methodType == .POST || request.methodType == .PATCH), let parameters = request.parameters {
             urlRequest.httpBody = try? JSONSerialization.data(withJSONObject: parameters)
         }
         return urlRequest
